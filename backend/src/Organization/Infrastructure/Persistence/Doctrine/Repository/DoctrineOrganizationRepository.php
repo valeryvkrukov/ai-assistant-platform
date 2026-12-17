@@ -6,8 +6,10 @@ namespace VVK\AI\Platform\Organization\Infrastructure\Persistence\Doctrine\Repos
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use VVK\AI\Platform\Organization\Domain\Entity\Organization;
 use VVK\AI\Platform\Organization\Domain\Repository\OrganizationRepositoryInterface;
+use VVK\AI\Platform\Organization\Domain\Exception\OrganizationSlugAlreadyExistsException;
 
 final class DoctrineOrganizationRepository extends ServiceEntityRepository implements OrganizationRepositoryInterface
 {
@@ -18,8 +20,17 @@ final class DoctrineOrganizationRepository extends ServiceEntityRepository imple
 
     public function save(Organization $organization): void
     {
-        $this->getEntityManager()->persist($organization);
-        $this->getEntityManager()->flush();
+        $entityManager = $this->getEntityManager();
+
+        $entityManager->persist($organization);
+
+        try {
+             $entityManager->flush();
+        } catch (UniqueConstraintViolationException $exception) {
+            throw OrganizationSlugAlreadyExistsException::forSlug(
+                $organization->getSlug()
+            );
+        }
     }
 
     public function remove(Organization $organization): void

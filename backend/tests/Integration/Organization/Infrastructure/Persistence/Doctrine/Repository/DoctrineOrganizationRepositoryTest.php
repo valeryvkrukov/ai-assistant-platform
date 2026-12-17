@@ -10,6 +10,7 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use VVK\AI\Platform\Organization\Domain\Entity\Organization;
 use VVK\AI\Platform\Organization\Domain\Repository\OrganizationRepositoryInterface;
+use VVK\AI\Platform\Organization\Domain\Exception\OrganizationSlugAlreadyExistsException;
 
 final class DoctrineOrganizationRepositoryTest extends KernelTestCase
 {
@@ -90,8 +91,8 @@ final class DoctrineOrganizationRepositoryTest extends KernelTestCase
         try {
             $this->repository->save($second);
             
-            self::fail('Expected a unique constraint violation.');
-        } catch (UniqueConstraintViolationException) {
+            self::fail('Expected a duplicate slug exception.');
+        } catch (OrganizationSlugAlreadyExistsException) {
             self::assertFalse(
                 $this->entityManager->isOpen(),
                 'EntityManager should be closed after a failed flush.'
