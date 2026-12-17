@@ -24,3 +24,6 @@ services:
 
     VVK\AI\Platform\Organization\Domain\Repository\OrganizationRepositoryInterface:
         alias: VVK\AI\Platform\Organization\Infrastructure\Persistence\Doctrine\Repository\DoctrineOrganizationRepository
+
+    VVK\AI\Platform\Organization\Domain\Repository\OrganizationMembershipRepositoryInterface:
+        alias: VVK\AI\Platform\Organization\Infrastructure\Persistence\Doctrine\Repository\DoctrineOrganizationMembershipRepository
