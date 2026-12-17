@@ -2,6 +2,7 @@
 ###> symfony/framework-bundle ###
 /.env.local
 /.env.local.php
+/.env.dev
 /.env.*.local
 /config/secrets/*/*.decrypt.private.php
 !/config/secrets/dev/dev.decrypt.private.php
@@ -10,3 +11,8 @@
 /var/
 /vendor/
 ###< symfony/framework-bundle ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###

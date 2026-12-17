@@ -21,3 +21,6 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    VVK\AI\Platform\Organization\Domain\Repository\OrganizationRepositoryInterface:
+        alias: VVK\AI\Platform\Organization\Infrastructure\Persistence\Doctrine\Repository\DoctrineOrganizationRepository
