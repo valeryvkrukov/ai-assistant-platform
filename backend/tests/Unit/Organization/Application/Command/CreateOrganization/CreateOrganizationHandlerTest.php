@@ -9,22 +9,30 @@ use Symfony\Component\Uid\Uuid;
 use VVK\AI\Platform\Organization\Application\Command\CreateOrganization\CreateOrganization;
 use VVK\AI\Platform\Organization\Application\Command\CreateOrganization\CreateOrganizationHandler;
 use VVK\AI\Platform\Organization\Domain\Entity\Organization;
-use VVK\AI\Platform\Organization\Domain\Repository\OrganizationRepositoryInterface;
+use VVK\AI\Platform\Organization\Domain\Entity\OrganizationMembership;
+use VVK\AI\Platform\Organization\Domain\Enum\OrganizationRole;
 use VVK\AI\Platform\Organization\Domain\Exception\OrganizationSlugAlreadyExistsException;
+use VVK\AI\Platform\Organization\Domain\Repository\OrganizationMembershipRepositoryInterface;
+use VVK\AI\Platform\Organization\Domain\Repository\OrganizationRepositoryInterface;
+use VVK\AI\Platform\Shared\Domain\Repository\TransactionManagerInterface;
 
 final class CreateOrganizationHandlerTest extends TestCase
 {
-    public function testOrganizationIsCreatedAndSaved(): void
+    public function testOrganizationAndOwnerMembershipAreCreated(): void
     {
-        $repository = $this->createMock(OrganizationRepositoryInterface::class);
+        $creatorUserId = Uuid::v7();
 
-        $repository
+        $organizations = $this->createMock(OrganizationRepositoryInterface::class);
+        $memberships = $this->createMock(OrganizationMembershipRepositoryInterface::class);
+        $transactions = $this->createMock(TransactionManagerInterface::class);
+
+        $organizations
             ->expects(self::once())
             ->method('findBySlug')
             ->with('acme-inc')
             ->willReturn(null);
 
-        $repository
+        $organizations
             ->expects(self::once())
             ->method('save')
             ->with(self::callback(
@@ -33,60 +41,106 @@ final class CreateOrganizationHandlerTest extends TestCase
                     && $organization->getSlug() === 'acme-inc'
             ));
 
-        $handler = new CreateOrganizationHandler($repository);
+        $memberships
+            ->expects(self::once())
+            ->method('save')
+            ->with(self::callback(
+                static fn (OrganizationMembership $membership): bool =>
+                    $membership->getUserId()->equals($creatorUserId)
+                    && $membership->getRole() === OrganizationRole::OWNER
+            ));
 
-        $id = $handler(new CreateOrganization('Acme Inc.', 'acme-inc'));
+        $transactions
+            ->expects(self::once())
+            ->method('transactional')
+            ->willReturnCallback(
+                static fn (callable $operation): mixed => $operation()
+            );
+
+        $handler = new CreateOrganizationHandler(
+            $organizations,
+            $memberships,
+            $transactions,
+        );
+
+        $id = $handler(
+            new CreateOrganization('Acme Inc.', 'acme-inc', $creatorUserId)
+        );
 
         self::assertInstanceOf(Uuid::class, $id);
     }
 
     public function testHandlerReturnsCreatedOrganizationId(): void
     {
-        $repository = $this->createMock(OrganizationRepositoryInterface::class);
+        $creatorUserId = Uuid::v7();
 
-        $repository
-            ->expects(self::once())
+        $organizations = $this->createStub(OrganizationRepositoryInterface::class);
+        $memberships = $this->createStub(OrganizationMembershipRepositoryInterface::class);
+        $transactions = $this->createStub(TransactionManagerInterface::class);
+
+        $organizations
             ->method('findBySlug')
-            ->with('example')
             ->willReturn(null);
 
-        $repository
-            ->expects(self::once())
-            ->method('save')
+        $transactions
+            ->method('transactional')
             ->willReturnCallback(
-                static function (Organization $organization): void {
-                    // The repository receives the newly created entity.
-                    self::assertNotNull($organization->getId());
-                }
+                static fn (callable $operation): mixed => $operation()
             );
 
-        $handler = new CreateOrganizationHandler($repository);
+        $handler = new CreateOrganizationHandler(
+            $organizations,
+            $memberships,
+            $transactions,
+        );
 
-        $id = $handler(new CreateOrganization('Example Ltd.', 'example'));
+        $id = $handler(
+            new CreateOrganization('Example Ltd.', 'example', $creatorUserId)
+        );
 
         self::assertTrue(Uuid::isValid($id->toRfc4122()));
     }
 
     public function testDuplicateSlugIsRejected(): void
     {
+        $creatorUserId = Uuid::v7();
         $existingOrganization = new Organization('Existing Inc.', 'acme-inc');
 
-        $repository = $this->createMock(OrganizationRepositoryInterface::class);
+        $organizations = $this->createMock(OrganizationRepositoryInterface::class);
+        $memberships = $this->createMock(OrganizationMembershipRepositoryInterface::class);
+        $transactions = $this->createMock(TransactionManagerInterface::class);
 
-        $repository
+        $organizations
             ->expects(self::once())
             ->method('findBySlug')
             ->with('acme-inc')
             ->willReturn($existingOrganization);
 
-        $repository
+        $organizations
             ->expects(self::never())
             ->method('save');
 
-        $handler = new CreateOrganizationHandler($repository);
+        $memberships
+            ->expects(self::never())
+            ->method('save');
+
+        $transactions
+            ->expects(self::once())
+            ->method('transactional')
+            ->willReturnCallback(
+                static fn (callable $operation): mixed => $operation()
+            );
+
+        $handler = new CreateOrganizationHandler(
+            $organizations,
+            $memberships,
+            $transactions,
+        );
 
         $this->expectException(OrganizationSlugAlreadyExistsException::class);
 
-        $handler(new CreateOrganization('New Inc.', 'acme-inc'));
+        $handler(
+            new CreateOrganization('New Inc.', 'acme-inc', $creatorUserId)
+        );
     }
 }

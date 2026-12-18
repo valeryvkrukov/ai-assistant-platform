@@ -18,12 +18,34 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     VVK\AI\Platform\:
         resource: '../src/'
-
-    # add more service definitions when explicit configuration is needed
-    # please note that last definitions always *replace* previous ones
+        exclude:
+            - '../src/Kernel.php'
+            - '../src/Migrations/'
+            - '../src/**/Domain/Entity/'
+            - '../src/**/Domain/Enum/'
+            - '../src/**/Domain/Exception/'
+            - '../src/**/Application/Command/*/*.php'
+    
+    application_handlers:
+        namespace: VVK\AI\Platform\
+        resource: '../src/**/Application/**/*Handler.php'
 
     VVK\AI\Platform\Organization\Domain\Repository\OrganizationRepositoryInterface:
         alias: VVK\AI\Platform\Organization\Infrastructure\Persistence\Doctrine\Repository\DoctrineOrganizationRepository
 
     VVK\AI\Platform\Organization\Domain\Repository\OrganizationMembershipRepositoryInterface:
         alias: VVK\AI\Platform\Organization\Infrastructure\Persistence\Doctrine\Repository\DoctrineOrganizationMembershipRepository
+
+    VVK\AI\Platform\Shared\Domain\Repository\TransactionManagerInterface:
+        alias: VVK\AI\Platform\Shared\Infrastructure\Persistence\Doctrine\DoctrineTransactionManager
+
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+        
+        test_application_handlers:
+            namespace: VVK\AI\Platform\
+            resource: '../src/**/Application/**/*Handler.php'
+            public: true
