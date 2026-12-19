@@ -18,4 +18,17 @@ enum OrganizationRole: string
             self::MEMBER, self::VIEWER => false
         };
     }
+
+    public function canChangeRoleOf(self $targetCurrentRole, self $targetNewRole): bool
+    {
+        if ($targetCurrentRole === self::OWNER || $targetNewRole === self::OWNER) {
+            return false;
+        }
+
+        return match ($this) {
+            self::OWNER => true,
+            self::ADMIN => $targetCurrentRole !== self::ADMIN && $targetNewRole !== self::ADMIN,
+            self::MEMBER, self::VIEWER => false,
+        };
+    }
 }

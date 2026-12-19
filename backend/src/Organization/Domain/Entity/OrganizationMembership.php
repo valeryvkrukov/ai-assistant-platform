@@ -6,9 +6,10 @@ namespace VVK\AI\Platform\Organization\Domain\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
+use VVK\AI\Platform\Shared\Domain\Entity\AbstractEntity;
 use VVK\AI\Platform\Organization\Domain\Enum\OrganizationMembershipStatus;
 use VVK\AI\Platform\Organization\Domain\Enum\OrganizationRole;
-use VVK\AI\Platform\Shared\Domain\Entity\AbstractEntity;
+use VVK\AI\Platform\Organization\Domain\Exception\InvalidOrganizationMembershipStateException;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'organization_memberships')]
@@ -80,6 +81,19 @@ class OrganizationMembership extends AbstractEntity
 
     public function changeRole(OrganizationRole $role): void
     {
+        if ($this->status === OrganizationMembershipStatus::SUSPENDED) {
+            throw InvalidOrganizationMembershipStateException::cannotChangeRoleWhenSuspended();
+        }
+        
         $this->role = $role;
+    }
+
+    public function acceptInvitation(): void
+    {
+        if ($this->status !== OrganizationMembershipStatus::INVITED) {
+            throw InvalidOrganizationMembershipStateException::cannotAcceptInvitationFromStatus($this->status);
+        }
+
+        $this->status = OrganizationMembershipStatus::ACTIVE;
     }
 }

@@ -21,4 +21,11 @@ final class InsufficientOrganizationPermissionsException extends DomainException
             'Cannot invite a user directly with the OWNER role.'
         );
     }
+
+    public static function cannotChangeMemberRole(): self
+    {
+        return new self(
+            'User does not have sufficient permissions to change this member role.'
+        );
+    }
 }
